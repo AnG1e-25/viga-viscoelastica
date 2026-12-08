@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio virtual | Viga viscoelástica de Euler-Bernoulli (Kelvin-Voigt)</title>
+<style>
+  :root{
+    --bg:#070d1a; --panel:#0f172a; --panel2:#0b1324; --line:#1e293b; --line2:#24324d;
+    --text:#dbe4f3; --muted:#7f8db0; --acc:#4da3ff; --or:#f5a524; --gr:#22c55e; --pu:#a78bfa; --re:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 500px at 20% -10%,#12234a 0%,transparent 60%),var(--bg);
+       color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+  header{padding:26px 6vw 18px;border-bottom:1px solid var(--line)}
+  .kicker{color:var(--acc);font-size:11px;letter-spacing:.18em;font-weight:700;text-transform:uppercase}
+  h1{margin:6px 0 4px;font-size:30px;letter-spacing:.01em}
+  header p{margin:0;color:var(--muted);max-width:820px}
+  .authors{margin-top:6px;font-size:12px;color:#93a3c6}
+  main{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:18px 6vw 30px;align-items:start}
+  @media (max-width:1000px){main{grid-template-columns:1fr}}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+         border-radius:12px;padding:14px 14px 12px}
+  .panel h2{margin:0 0 10px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .panel h2 .num{color:var(--acc)}
+  .panel h2 .sp{flex:1}
+  aside.panel{position:sticky;top:12px}
+  label.f{display:block;font-size:12px;color:#c3cde0;margin:10px 0 2px}
+  select{width:100%;background:#0b1222;color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:6px}
+  .row{display:flex;justify-content:space-between;font-size:12px;margin-top:9px}
+  .row b{color:var(--acc);font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--acc);margin:3px 0 0}
+  .grp{margin-top:12px;padding-top:6px;border-top:1px dashed var(--line2);font-size:10.5px;color:var(--muted);
+       letter-spacing:.12em;text-transform:uppercase}
+  .derived{margin-top:8px;padding:7px 9px;border:1px solid var(--line2);border-radius:8px;font-size:12px;background:#0a1120}
+  .derived b{color:var(--or)}
+  .note{font-size:11px;color:var(--muted);margin-top:10px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  button{background:#14213d;color:var(--text);border:1px solid var(--line2);border-radius:7px;padding:7px 11px;
+         font-size:12px;cursor:pointer}
+  button:hover{border-color:var(--acc)}
+  button.pri{background:#1d3b72;border-color:#2f5ba8}
+  .chk{display:flex;gap:6px;align-items:center;font-size:12px;margin-top:10px;color:#c3cde0}
+  .badge{font-size:10.5px;padding:3px 9px;border-radius:999px;border:1px solid #1f7a45;color:#7ee2a8;background:#0d2a1c}
+  .badge.off{border-color:#7a5a1f;color:#f3c87a;background:#2a200d}
+  .badge.tr{border-color:#4b3f8f;color:#c7bcff;background:#1a1636}
+  .right{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:1250px){.two{grid-template-columns:1fr}}
+  canvas{width:100%;display:block;border-radius:8px;background:#0a1120;border:1px solid var(--line)}
+  .cap{font-size:11px;color:var(--muted);margin-top:6px}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media (max-width:1250px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .kpi span{font-size:11px;color:var(--muted)}
+  .kpi div{font-size:20px;font-weight:700;margin-top:2px}
+  .kpi small{font-size:11px;color:var(--muted);font-weight:400}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+  th{color:var(--muted);font-weight:600}
+  td:first-child,th:first-child{text-align:left}
+  .ok{color:var(--gr)} .bad{color:var(--re)}
+  .eq{font-family:"Cambria Math","Times New Roman",serif;font-size:16px;background:#0a1120;border:1px solid var(--line);
+      border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto;white-space:nowrap}
+  .interp p{margin:6px 0}
+  .diag{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:8px;background:#0d2a1c;border:1px solid #1f7a45;color:#9ff0c1}
+  footer{padding:0 6vw 30px;color:var(--muted);font-size:11.5px}
+  #diag{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Laboratorio virtual · Dinámica estructural · UNAM Facultad de Ciencias</div>
+  <h1>Viga viscoelástica bajo excitación armónica</h1>
+  <p>Respuesta dinámica transitoria de una viga de Euler-Bernoulli con modelo constitutivo de Kelvin-Voigt.
+     Ajusta el material, la geometría y la frecuencia de excitación, y observa la deformación, la respuesta en frecuencia,
+     el desfase y la energía disipada por ciclo.</p>
+  <div class="authors">Angélica Joselin Cerqueda Mendoza · Iker Emmanuel Chávez Zúñiga</div>
+</header>
+
+<main>
+  <!-- ===================== 01 CONFIGURACIÓN ===================== -->
+  <aside class="panel">
+    <h2><span class="num">01</span> · Configuración del sistema</h2>
+    <label class="f">Condición de apoyo</label>
+    <select id="apoyo">
+      <option value="ss">Simplemente apoyada (caso del proyecto)</option>
+      <option value="cc">Empotrada – empotrada</option>
+      <option value="cf">Voladizo (empotrada – libre)</option>
+    </select>
+    <label class="f">Material de referencia</label>
+    <select id="material"></select>
+    <div id="sliders"></div>
+    <div class="derived">Factor de pérdida (Kelvin-Voigt): tan δ = ωη/E<br>
+      en f aplicada: <b id="tdF">–</b> · en f₁: <b id="td1">–</b></div>
+    <label class="chk"><input type="checkbox" id="comparar" checked> Comparar con caso elástico (η = 0)</label>
+    <div class="btns">
+      <button class="pri" id="bPlay">⏸ Pausar</button>
+      <button id="bReset">↺ Desde reposo</button>
+      <button id="bRes">Resonancia f = f₁</button>
+      <button id="bDef">Restablecer</button>
+    </div>
+    <div class="note">Sección rectangular b × h. Carga puntual armónica F(t) = P₀ sin(Ωt) en el centro
+      (en el extremo libre para el voladizo). Los parámetros del material son valores de referencia para explorar el modelo,
+      no datos experimentales certificados.</div>
+  </aside>
+
+  <section class="right">
+    <!-- ===================== 02 VIGA ===================== -->
+    <div class="panel">
+      <h2><span class="num">02</span> · Visualización de la viga <span class="sp"></span>
+        <span class="badge tr" id="bRegimen">Régimen transitorio</span>
+        <span class="badge" id="bEstado">Simulación en marcha</span></h2>
+      <canvas id="cvBeam" style="height:270px"></canvas>
+      <div class="cap">Deformada w(x,t) calculada con la serie modal desde reposo (w = ∂w/∂t = 0 en t = 0).
+        El desplazamiento está amplificado para que se vea; el color indica la deformación ε de la fibra superior (z = h/2):
+        <span style="color:#60a5fa">azul = tracción</span>, <span style="color:#f87171">rojo = compresión</span>.
+        La banda tenue es la amplitud del régimen estacionario |W(x,Ω)|.</div>
+    </div>
+
+    <!-- ===================== KPIs ===================== -->
+    <div class="kpis">
+      <div class="kpi"><span>Frecuencia natural f₁</span><div id="k_f1">–</div></div>
+      <div class="kpi"><span>Frecuencia aplicada</span><div id="k_f">–</div></div>
+      <div class="kpi"><span>Amplificación dinámica</span><div id="k_amp">–</div></div>
+      <div class="kpi"><span>Desfase respuesta–fuerza</span><div id="k_ph">–</div></div>
+      <div class="kpi"><span>Amplitud estacionaria</span><div id="k_W">–</div></div>
+      <div class="kpi"><span>Razón de amortiguamiento ζ₁</span><div id="k_z">–</div></div>
+      <div class="kpi"><span>Atenuación del pico vs elástico</span><div id="k_at">–</div></div>
+      <div class="kpi"><span>Extinción del transitorio (2 %)</span><div id="k_te">–</div></div>
+      <div class="kpi"><span>Energía disipada por ciclo ΔW</span><div id="k_dw">–</div></div>
+      <div class="kpi"><span>Deformación máx. fibra sup. ε₀</span><div id="k_e0">–</div></div>
+    </div>
+
+    <!-- ===================== 03 FRF / 04 TIEMPO ===================== -->
+    <div class="two">
+      <div class="panel">
+        <h2><span class="num">03</span> · Curva de respuesta en frecuencia (FRF)</h2>
+        <canvas id="cvFRF" style="height:250px"></canvas>
+        <canvas id="cvPh" style="height:110px;margin-top:6px"></canvas>
+        <div class="cap" id="capFRF">–</div>
+      </div>
+      <div class="panel">
+        <h2><span class="num">04</span> · Desplazamiento temporal</h2>
+        <canvas id="cvT" style="height:250px"></canvas>
+        <canvas id="cvTr" style="height:110px;margin-top:6px"></canvas>
+        <div class="cap">Arriba: respuesta total w(t) en el punto de observación y fuerza normalizada.
+          Abajo: componente transitoria w − w<sub>est</sub> con la envolvente ±e<sup>−γ₁t</sup>. La línea vertical marca el instante animado.</div>
+      </div>
+    </div>
+
+    <!-- ===================== 05 HISTÉRESIS / 06 KV ===================== -->
+    <div class="two">
+      <div class="panel">
+        <h2><span class="num">05</span> · Lazo de histéresis σ–ε (fibra superior)</h2>
+        <canvas id="cvH" style="height:280px"></canvas>
+        <div class="cap" id="capH">–</div>
+      </div>
+      <div class="panel">
+        <h2><span class="num">06</span> · Modelo de Kelvin-Voigt en acción</h2>
+        <canvas id="cvKV" style="height:280px"></canvas>
+        <div class="cap">Resorte (E) y amortiguador (η) en paralelo: comparten la deformación ε y suman esfuerzos,
+          σ = Eε + η dε/dt. El esfuerzo viscoso va 90° adelantado respecto a ε; ese desfase es lo que abre el lazo de histéresis.</div>
+      </div>
+    </div>
+
+    <!-- ===================== 07 MODOS / 08 VALIDACIÓN ===================== -->
+    <div class="two">
+      <div class="panel">
+        <h2><span class="num">07</span> · Formas modales φₙ(x)</h2>
+        <canvas id="cvM" style="height:240px"></canvas>
+        <div class="cap" id="capM">–</div>
+      </div>
+      <div class="panel">
+        <h2><span class="num">08</span> · Validación y convergencia modal</h2>
+        <div id="valid"></div>
+      </div>
+    </div>
+
+    <!-- ===================== 09 INTERPRETACIÓN ===================== -->
+    <div class="panel interp">
+      <h2><span class="num">09</span> · Interpretación física automática</h2>
+      <div id="interp"></div>
+    </div>
+
+    <!-- ===================== 10 MODELO ===================== -->
+    <div class="panel">
+      <h2><span class="num">10</span> · Modelo matemático implementado</h2>
+      <div class="eq">ε<sub>xx</sub> = −z ∂²w/∂x² &nbsp;&nbsp;·&nbsp;&nbsp; σ = Eε + η ∂ε/∂t &nbsp;&nbsp;·&nbsp;&nbsp; M = EI ∂²w/∂x² + ηI ∂³w/∂x²∂t</div>
+      <div class="eq">ρA ∂²w/∂t² + EI ∂⁴w/∂x⁴ + ηI ∂⁵w/∂x⁴∂t = q(x,t) = P₀ sin(Ωt) δ(x − x<sub>F</sub>)</div>
+      <div class="eq">w(x,t) = Σ<sub>n=1..N</sub> φₙ(x) qₙ(t), &nbsp; q̈ₙ + 2γₙ q̇ₙ + ωₙ² qₙ = P₀ φₙ(x<sub>F</sub>) sin(Ωt) / (ρA ∫φₙ² dx)</div>
+      <div class="eq">ωₙ = βₙ² √(EI/ρA), &nbsp; γₙ = ηωₙ²/(2E), &nbsp; ζₙ = ηωₙ/(2E), &nbsp; E*(ω) = E + iωη, &nbsp; tan δ = ωη/E, &nbsp; ΔW = πEε₀² tan δ</div>
+      <div class="cap">Cada EDO modal se resuelve en forma cerrada (respuesta estacionaria más homogénea con reposo inicial),
+        lo que equivale a la solución por transformada de Laplace. Como el amortiguamiento de Kelvin-Voigt es proporcional a la rigidez,
+        los modos no amortiguados desacoplan exactamente la ecuación. Simplemente apoyada: φₙ = sin(nπx/L), βₙL = nπ.
+        Empotrada y voladizo: φₙ = cosh βx − cos βx − σₙ(sinh βx − sin βx).</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Referencias: [1] J. Erochko, <i>An introduction to structural analysis</i>, 2020. [2] G. Ohlsson, <i>What is a viscoelastic material</i>, 2023.
+  [3] W. Thomson, «On the elasticity and viscosity of metals», <i>Proc. Royal Society of London</i>, 1865.
+</footer>
+<pre id="diag"></pre>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const C = {grid:'#18233a', axis:'#2a3a5c', muted:'#7f8db0', text:'#dbe4f3', acc:'#4da3ff', or:'#f5a524',
+           gr:'#22c55e', pu:'#a78bfa', re:'#f87171', el:'#94a3b8'};
+window.onerror = (m, s, l) => { $('diag').textContent = 'ERROR: ' + m + ' @' + l; };
+
+/* ---------------------------------------------------------------- parámetros */
+const MAT = {
+  pmma:  {n:'PMMA (valores iniciales)',  E:3.0, rho:1180, eta:2.0},
+  epoxi: {n:'Resina epóxica',            E:3.5, rho:1200, eta:4.0},
+  gfrp:  {n:'FRP vidrio/epóxica (GFRP)', E:25,  rho:1900, eta:2.5},
+  cfrp:  {n:'FRP carbono/epóxica (CFRP)',E:70,  rho:1600, eta:2.0},
+  custom:{n:'Personalizado'}
+};
+const SL = [
+  {g:'Material'},
+  {id:'E',   lab:'Módulo de Young, E',          min:0.5, max:80,  step:0.1,   val:3.0,  u:'GPa',  d:1},
+  {id:'rho', lab:'Densidad, ρ',                 min:500, max:3000,step:10,    val:1180, u:'kg/m³',d:0},
+  {id:'eta', lab:'Viscosidad, η',               min:0,   max:20,  step:0.05,  val:2.0,  u:'MPa·s',d:2},
+  {g:'Geometría'},
+  {id:'L',   lab:'Longitud, L',                 min:0.3, max:2.5, step:0.01,  val:1.0,  u:'m',    d:2},
+  {id:'b',   lab:'Ancho, b',                    min:0.01,max:0.15,step:0.001, val:0.05, u:'m',    d:3},
+  {id:'h',   lab:'Espesor, h',                  min:0.002,max:0.04,step:0.0005,val:0.01,u:'m',    d:4},
+  {g:'Excitación'},
+  {id:'ratio',lab:'Frecuencia de excitación, f',min:0.05,max:5,   step:0.01,  val:1.0,  u:'× f₁', d:2},
+  {id:'P0',  lab:'Amplitud de fuerza, P₀',      min:0.1, max:10,  step:0.1,   val:1.0,  u:'N',    d:1},
+  {g:'Numérico y animación'},
+  {id:'N',   lab:'Número de modos, N',          min:1,   max:10,  step:1,     val:8,    u:'',     d:0},
+  {id:'Tw',  lab:'Ventana temporal',            min:0.25,max:10,  step:0.05,  val:1.0,  u:'s',    d:2},
+  {id:'speed',lab:'Velocidad de animación',     min:0.01,max:1,   step:0.01,  val:0.10, u:'× real',d:2},
+];
+
+function buildControls(){
+  const box = $('sliders'); let html = '';
+  for (const s of SL){
+    if (s.g){ html += `<div class="grp">${s.g}</div>`; continue; }
+    html += `<div class="row"><span>${s.lab}</span><b id="o_${s.id}"></b></div>
+             <input type="range" id="${s.id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.val}">`;
+  }
+  box.innerHTML = html;
+  $('material').innerHTML = Object.entries(MAT).map(([k,m]) => `<option value="${k}">${m.n}</option>`).join('');
+}
+function showVals(){
+  for (const s of SL) if (s.id) $('o_'+s.id).textContent = (+$(s.id).value).toFixed(s.d) + (s.u ? ' ' + s.u : '');
+}
+function readParams(){
+  const v = id => parseFloat($(id).value);
+  return {apoyo:$('apoyo').value, L:v('L'), b:v('b'), h:v('h'), E:v('E')*1e9, rho:v('rho'), eta:v('eta')*1e6,
+          ratio:v('ratio'), P0:v('P0'), N:Math.round(v('N')), Tw:v('Tw'), speed:v('speed'), comparar:$('comparar').checked};
+}
+
+/* ---------------------------------------------------------------- formas modales */
+const BETA = {
+  ss: n => n*Math.PI,
+  cc: n => [4.7300407448627,7.8532046240958,10.995607838002,14.137165491257,17.278759657399][n-1] ?? (2*n+1)*Math.PI/2,
+  cf: n => [1.8751040687120,4.6940911329741,7.8547574382376,10.995540734875,14.137168391046][n-1] ?? (2*n-1)*Math.PI/2,
+};
+function modeFns(ap, n, L){
+  const bL = BETA[ap](n), b = bL/L;
+  if (ap === 'ss') return {b, phi:x=>Math.sin(b*x), d2:x=>-b*b*Math.sin(b*x), norm:L/2};
+  const sg = ap === 'cc' ? (Math.cosh(bL)-Math.cos(bL))/(Math.sinh(bL)-Math.sin(bL))
+                         : (Math.sinh(bL)-Math.sin(bL))/(Math.cosh(bL)+Math.cos(bL));
+  const chs = u => ((1-sg)*Math.exp(u) + (1+sg)*Math.exp(-u))/2;          // cosh u − σ sinh u, forma estable
+  return {b, norm:L,
+          phi: x => { const u=b*x; return chs(u) - Math.cos(u) + sg*Math.sin(u); },
+          d2:  x => { const u=b*x; return b*b*(chs(u) + Math.cos(u) - sg*Math.sin(u)); }};
+}
+
+/* ------------------------------------------- solución cerrada de cada EDO modal */
+function coef(m, Om){
+  const g = Math.max(m.g, 1e-7*m.wn), w2 = m.wn*m.wn;
+  const dr = w2 - Om*Om, di = 2*g*Om, D = dr*dr + di*di;
+  const c = {Qr:m.F*dr/D, Qi:-m.F*di/D, g, Om};
+  const q0 = c.Qi, v0 = Om*c.Qr, disc = g*g - w2;              // condiciones de la parte estacionaria en t = 0
+  if (disc < -1e-9*w2){ c.k=0; c.wd=Math.sqrt(-disc); c.a=-q0; c.c=(-v0 + g*c.a)/c.wd; }
+  else if (disc > 1e-9*w2){ c.k=1; const s=Math.sqrt(disc); c.r1=-g+s; c.r2=-g-s;
+                            c.A=(-v0 + c.r2*q0)/(c.r1-c.r2); c.B=-q0-c.A; }
+  else { c.k=2; c.A=-q0; c.B=-v0 + g*c.A; }
+  return c;
+}
+const qs = (c,t) => c.Qr*Math.sin(c.Om*t) + c.Qi*Math.cos(c.Om*t);
+function qh(c,t){
+  if (c.k===0) return Math.exp(-c.g*t)*(c.a*Math.cos(c.wd*t) + c.c*Math.sin(c.wd*t));
+  if (c.k===1) return c.A*Math.exp(c.r1*t) + c.B*Math.exp(c.r2*t);
+  return (c.A + c.B*t)*Math.exp(-c.g*t);
+}
+
+/* ---------------------------------------------------------------- modelo completo */
+const ZETA_EL = 1e-4;     // amortiguamiento numérico mínimo del caso elástico (pico finito)
+function build(p){
+  const A=p.b*p.h, I=p.b*p.h**3/12, EI=p.E*I, rA=p.rho*A, k=Math.sqrt(EI/rA), L=p.L;
+  const pos = {ss:[L/2,L/2,L/2], cc:[L/2,L/2,L/2], cf:[L,L,0]}[p.apoyo];     // carga, observación, deformación
+  const Nmax = p.apoyo==='ss' ? 10 : 8, N = Math.min(p.N, Nmax);
+  const all = [];
+  for (let n=1; n<=Nmax; n++){
+    const f = modeFns(p.apoyo, n, L), wn = f.b*f.b*k;
+    all.push({n, f, wn, g:p.eta*wn*wn/(2*p.E), F:p.P0*f.phi(pos[0])/(rA*f.norm), po:f.phi(pos[1]), d2s:f.d2(pos[2])});
+  }
+  const modes = all.slice(0,N), w1 = all[0].wn, Om = p.ratio*w1;
+  const M = {p, A, I, EI, rA, L, pos, N, Nmax, all, modes, w1, f1:w1/2/Math.PI, Om, fext:Om/2/Math.PI};
+
+  const Wc = (om, zf) => { let re=0, im=0;
+    for (const m of modes){ const g = zf!=null ? zf*m.wn : Math.max(m.g,1e-7*m.wn);
+      const dr=m.wn*m.wn-om*om, di=2*g*om, D=dr*dr+di*di; re += m.po*m.F*dr/D; im -= m.po*m.F*di/D; }
+    return [re, im]; };
+
+  // estática y régimen estacionario en Ω
+  M.Wst = modes.reduce((s,m)=>s + m.po*m.F/(m.wn*m.wn), 0);
+  M.WstExact = p.P0*L**3/({ss:48, cc:192, cf:3}[p.apoyo]*EI);
+  const [wr, wi] = Wc(Om);
+  M.Wamp = Math.hypot(wr, wi); M.amp = M.Wamp/Math.abs(M.Wst);
+  M.lag = ((-Math.atan2(wi, wr))*180/Math.PI + 360) % 360;
+  M.tdF = Om*p.eta/p.E; M.td1 = w1*p.eta/p.E; M.zeta1 = all[0].g/w1;
+
+  // FRF
+  const xmax = Math.max(300, 1.3*Om, 2.5*w1), pts = new Set();
+  for (let i=0;i<=1400;i++) pts.add(1e-3 + i*xmax/1400);
+  for (const m of modes) if (m.wn < xmax) {
+    const z = Math.max(m.g/m.wn, ZETA_EL);
+    for (let j=-12;j<=12;j++){ pts.add(m.wn*(1 + j*z/4)); pts.add(m.wn*(1 + j*ZETA_EL/4)); }
+  }
+  pts.add(Om);
+  const om = [...pts].filter(v=>v>0 && v<=xmax).sort((a,b)=>a-b);
+  const Wve=[], Wel=[], ph=[];
+  for (const o of om){ const a=Wc(o), e=Wc(o, ZETA_EL); Wve.push(Math.hypot(...a)); Wel.push(Math.hypot(...e));
+                       ph.push(((-Math.atan2(a[1],a[0]))*180/Math.PI + 360) % 360); }
+  M.frf = {om, Wve, Wel, ph, xmax};
+  let pv=0, pe=0, opv=w1;
+  om.forEach((o,i)=>{ if (o>0.5*w1 && o<1.5*w1){ if (Wve[i]>pv){pv=Wve[i]; opv=o;} if (Wel[i]>pe) pe=Wel[i]; } });
+  M.peakVE=pv; M.peakEL=pe; M.omPeak=opv; M.aten=(pe-pv)/pe*100;
+
+  // respuesta temporal
+  M.cf = modes.map(m=>coef(m, Om));
+  const cyc = Math.max(Om, w1)*p.Tw/(2*Math.PI);
+  const nT = Math.min(4000, Math.max(600, Math.ceil(cyc*48)));
+  const t=[], w=[], wtr=[], fz=[];
+  for (let i=0;i<nT;i++){ const ti = i*p.Tw/(nT-1); let a=0, b=0;
+    M.cf.forEach((c,j)=>{ const h=qh(c,ti); a += modes[j].po*(qs(c,ti)+h); b += modes[j].po*h; });
+    t.push(ti); w.push(a); wtr.push(b); fz.push(Math.sin(Om*ti)); }
+  M.ts = {t, w, wtr, fz};
+  M.wmax = Math.max(...w.map(Math.abs), 1e-30);
+  M.trmax = Math.max(...wtr.map(Math.abs), 1e-30);
+
+  // envolvente y tiempo de extinción (modo 1)
+  const c1 = M.cf[0], po1 = Math.abs(modes[0].po);
+  if (c1.k===0){ M.env0 = Math.hypot(c1.a, c1.c)*po1; M.rate = c1.g; }
+  else if (c1.k===1){ M.env0 = (Math.abs(c1.A)+Math.abs(c1.B))*po1; M.rate = -c1.r1; }
+  else { M.env0 = Math.abs(c1.A)*po1; M.rate = c1.g; }
+  M.tExt = p.eta>0 ? Math.log(50)/M.rate : Infinity;
+  M.overdamped1 = c1.k!==0;
+
+  // mallas espaciales
+  const nx=121; M.xg = Array.from({length:nx},(_,i)=>i*L/(nx-1));
+  M.phiG = modes.map(m=>M.xg.map(x=>m.f.phi(x)));
+  M.d2G  = modes.map(m=>M.xg.map(x=>m.f.d2(x)));
+  M.WampG = M.xg.map((_,i)=>{ let re=0,im=0; M.cf.forEach((c,j)=>{re+=M.phiG[j][i]*c.Qr; im+=M.phiG[j][i]*c.Qi;}); return Math.hypot(re,im); });
+  M.EampG = M.xg.map((_,i)=>{ let re=0,im=0; M.cf.forEach((c,j)=>{re+=M.d2G[j][i]*c.Qr; im+=M.d2G[j][i]*c.Qi;}); return p.h/2*Math.hypot(re,im); });
+  M.emax = Math.max(...M.EampG, 1e-30);
+
+  // histéresis en la fibra superior (régimen estacionario)
+  let er=0, ei=0; M.cf.forEach((c,j)=>{ er += -p.h/2*modes[j].d2s*c.Qr; ei += -p.h/2*modes[j].d2s*c.Qi; });
+  const e0 = Math.hypot(er, ei), ex=[], sy=[];
+  for (let i=0;i<=360;i++){ const th=i*2*Math.PI/360, e=er*Math.sin(th)+ei*Math.cos(th),
+        de=Om*(er*Math.cos(th)-ei*Math.sin(th)); ex.push(e); sy.push(p.E*e + p.eta*de); }
+  let area=0; for (let i=0;i<ex.length-1;i++) area += ex[i]*sy[i+1]-ex[i+1]*sy[i];
+  M.hys = {er, ei, e0, ex, sy, smax:Math.max(...sy.map(Math.abs)), dW:Math.PI*p.E*e0*e0*M.tdF, dWnum:Math.abs(area)/2};
+
+  // convergencia estática con N modos
+  let acc = 0; M.conv = all.map(m=>{ acc += m.po*m.F/(m.wn*m.wn); return {n:m.n, W:acc, err:Math.abs(acc-M.WstExact)/Math.abs(M.WstExact)*100}; });
+  return M;
+}
+
+/* ---------------------------------------------------------------- utilidades de dibujo */
+function fmt(v, s=4){ if (!isFinite(v)) return '∞'; const a=Math.abs(v); if (a===0) return '0';
+  return (a>=1e5 || a<1e-3) ? v.toExponential(s-2) : String(+v.toPrecision(s)); }
+const SUP = {'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup = k => String(k).split('').map(ch=>SUP[ch]).join('');
+function setup(cv){
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio||1, W = Math.max(50,r.width), H = Math.max(50,r.height);
+  if (cv.width !== Math.round(W*d) || cv.height !== Math.round(H*d)){ cv.width = Math.round(W*d); cv.height = Math.round(H*d); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(d,0,0,d,0,0); ctx.clearRect(0,0,W,H); return {ctx, W, H};
+}
+function nice(a, b, n=5){
+  const r=b-a; if (!(r>0)) return [a];
+  const s0=r/n, p=10**Math.floor(Math.log10(s0)), q=s0/p, st=(q<1.5?1:q<3.5?2:q<7.5?5:10)*p, out=[];
+  for (let v=Math.ceil(a/st)*st; v<=b+st*1e-9; v+=st) out.push(Math.abs(v)<st*1e-9 ? 0 : v);
+  return out;
+}
+function chart(cv, o){
+  const {ctx, W, H} = setup(cv);
+  const m = {l:o.ml||58, r:12, t:22, b:30}, pw = W-m.l-m.r, ph = H-m.t-m.b;
+  const lg = !!o.logy, f = v => lg ? Math.log10(Math.max(v,1e-300)) : v, ya = f(o.ymin), yb = f(o.ymax);
+  const X = x => m.l + (x-o.xmin)/(o.xmax-o.xmin)*pw;
+  const Y = y => Math.max(-1e4, Math.min(1e4, m.t + (1-(f(y)-ya)/(yb-ya))*ph));
+  ctx.font = '11px Segoe UI, system-ui'; ctx.lineWidth = 1;
+  ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted;
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  for (const v of nice(o.xmin, o.xmax, o.nx||6)){ const x=X(v); ctx.beginPath(); ctx.moveTo(x,m.t); ctx.lineTo(x,m.t+ph); ctx.stroke(); ctx.fillText(fmt(v,3), x, m.t+ph+5); }
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  let yt; if (lg){ yt=[]; for (let k=Math.ceil(ya); k<=Math.floor(yb); k++) yt.push(10**k); if (yt.length>7) yt=yt.filter((_,i)=>i%2===0); }
+  else yt = nice(o.ymin, o.ymax, o.ny||5);
+  for (const v of yt){ const y=Y(v); ctx.beginPath(); ctx.moveTo(m.l,y); ctx.lineTo(m.l+pw,y); ctx.stroke();
+    ctx.fillText(lg ? '10'+sup(Math.round(Math.log10(v))) : fmt(v,3), m.l-6, y); }
+  if (!lg && o.ymin<0 && o.ymax>0){ ctx.strokeStyle=C.axis; ctx.beginPath(); ctx.moveTo(m.l,Y(0)); ctx.lineTo(m.l+pw,Y(0)); ctx.stroke(); }
+  ctx.strokeStyle=C.axis; ctx.strokeRect(m.l, m.t, pw, ph);
+  ctx.fillStyle=C.muted;
+  if (o.xlabel){ ctx.textAlign='right'; ctx.textBaseline='bottom'; ctx.fillText(o.xlabel, m.l+pw, H-1); }
+  if (o.ylabel){ ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText(o.ylabel, 6, 5); }
+  ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+  for (const v of o.vlines||[]){ ctx.strokeStyle=v.color; ctx.lineWidth=v.w||1; ctx.setLineDash(v.dash||[]);
+    ctx.beginPath(); ctx.moveTo(X(v.x),m.t); ctx.lineTo(X(v.x),m.t+ph); ctx.stroke(); ctx.setLineDash([]);
+    if (v.label){ ctx.fillStyle=v.color; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText(v.label, X(v.x)+3, m.t+3); } }
+  for (const s of o.series){ ctx.beginPath(); let st=false;
+    for (let i=0;i<s.x.length;i++){ const y=s.y[i]; if (!isFinite(y) || (lg && y<=0)){ st=false; continue; }
+      const px=X(s.x[i]), py=Y(y); if (!st){ ctx.moveTo(px,py); st=true; } else ctx.lineTo(px,py); }
+    if (s.fill){ ctx.closePath(); ctx.fillStyle=s.fill; ctx.fill(); }
+    ctx.strokeStyle=s.color; ctx.lineWidth=s.w||1.7; ctx.setLineDash(s.dash||[]); ctx.stroke(); ctx.setLineDash([]); }
+  for (const p of o.points||[]){ ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(X(p.x),Y(p.y),p.r||4,0,7); ctx.fill();
+    ctx.strokeStyle='#0a1120'; ctx.lineWidth=1.5; ctx.stroke(); }
+  ctx.restore();
+  const lab = o.series.filter(s=>s.label); let lx = m.l+pw;
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  for (let i=lab.length-1;i>=0;i--){ const s=lab[i], tw=ctx.measureText(s.label).width;
+    ctx.fillStyle=C.text; ctx.fillText(s.label, lx, 11); ctx.strokeStyle=s.color; ctx.lineWidth=2; ctx.setLineDash(s.dash||[]);
+    ctx.beginPath(); ctx.moveTo(lx-tw-22,11); ctx.lineTo(lx-tw-5,11); ctx.stroke(); ctx.setLineDash([]); lx -= tw+34; }
+  return {X, Y};
+}
+
+/* ---------------------------------------------------------------- estado y render */
+const S = {t:0, playing:true};
+let M = null;
+
+function recompute(){
+  showVals();
+  const p = readParams(); M = build(p);
+  $('tdF').textContent = fmt(M.tdF,3); $('td1').textContent = fmt(M.td1,3);
+  $('k_f1').innerHTML = `${fmt(M.f1,4)} <small>Hz</small>`;
+  $('k_f').innerHTML  = `${fmt(M.fext,4)} <small>Hz (${p.ratio.toFixed(2)}·f₁)</small>`;
+  $('k_amp').innerHTML= `${fmt(M.amp,3)} <small>×</small>`;
+  $('k_ph').innerHTML = `${M.lag.toFixed(1)}<small>°</small>`;
+  $('k_W').innerHTML  = `${fmt(M.Wamp*1e3,3)} <small>mm</small>`;
+  $('k_z').innerHTML  = `${fmt(M.zeta1,3)}`;
+  $('k_at').innerHTML = p.comparar ? `${M.aten.toFixed(2)} <small>%</small>` : '<small>desactivado</small>';
+  $('k_te').innerHTML = isFinite(M.tExt) ? `${fmt(M.tExt,3)} <small>s</small>` : '∞ <small>(η = 0)</small>';
+  $('k_dw').innerHTML = `${fmt(M.hys.dW,4)} <small>J/m³</small>`;
+  $('k_e0').innerHTML = `${fmt(M.hys.e0,3)}`;
+  if (S.t > p.Tw) S.t = 0;
+  drawStatic(); drawDynamic(); writeValidation(); writeInterp(); writeDiag();
+}
+
+function drawStatic(){
+  const p=M.p, F=M.frf, lo=Math.min(...F.Wve)*0.5;
+  let hi = Math.max(...F.Wve)*3; if (p.comparar) hi = Math.min(Math.max(...F.Wel)*2, Math.max(...F.Wve)*300);
+  const ser = [];
+  if (p.comparar) ser.push({x:F.om, y:F.Wel.map(v=>v*1e3), color:C.el, dash:[5,4], w:1.3, label:'Elástico (η = 0)'});
+  ser.push({x:F.om, y:F.Wve.map(v=>v*1e3), color:C.acc, w:2, label:'Kelvin-Voigt'});
+  const vl = M.modes.filter(m=>m.wn<F.xmax).map(m=>({x:m.wn, color:'#334766', dash:[2,3], label:'ω'+m.n}));
+  vl.push({x:M.Om, color:C.or, w:1.5, label:'Ω'});
+  chart($('cvFRF'), {xmin:0, xmax:F.xmax, ymin:lo*1e3, ymax:hi*1e3, logy:true, series:ser, vlines:vl,
+        points:[{x:M.Om, y:M.Wamp*1e3, color:C.or}], xlabel:'ω [rad/s]', ylabel:'|W| [mm]'});
+  chart($('cvPh'), {xmin:0, xmax:F.xmax, ymin:0, ymax:180, ny:3, series:[{x:F.om, y:F.ph.map(v=>Math.min(v,180)), color:C.pu, w:1.6, label:'Desfase'}],
+        vlines:[{x:M.Om, color:C.or, w:1.5}], points:[{x:M.Om, y:Math.min(M.lag,180), color:C.or, r:3.5}], xlabel:'ω [rad/s]', ylabel:'fase [°]'});
+  $('capFRF').innerHTML = `|W(x<sub>obs</sub>, ω)| en escala logarítmica. Pico fundamental viscoelástico: <b>${fmt(M.peakVE*1e3,4)} mm</b> en ω = ${fmt(M.omPeak,4)} rad/s`
+    + (p.comparar ? `; elástico: ${fmt(M.peakEL*1e3,4)} mm → atenuación <b>${M.aten.toFixed(2)} %</b>. El caso elástico usa ζ = 10⁻⁴ para que el pico sea finito, así que el porcentaje depende de ese valor.` : '.')
+    + ` La fase pasa por 90° en la resonancia.`;
+
+  const cols=[C.acc, C.or, C.gr, C.pu], nm=Math.min(4, M.N);
+  const ms=[]; for (let j=0;j<nm;j++){ const y=M.phiG[j], mx=Math.max(...y.map(Math.abs));
+    ms.push({x:M.xg, y:y.map(v=>v/mx), color:cols[j], w:1.8, label:`φ${M.modes[j].n}: ${fmt(M.modes[j].wn/2/Math.PI,3)} Hz`}); }
+  chart($('cvM'), {xmin:0, xmax:M.L, ymin:-1.15, ymax:1.15, series:ms, xlabel:'x [m]', ylabel:'φₙ'});
+  $('capM').innerHTML = `Frecuencias naturales: ${M.all.slice(0,6).map(m=>`f${m.n} = ${fmt(m.wn/2/Math.PI,4)} Hz (ζ = ${fmt(m.g/m.wn,2)})`).join(' · ')}.`
+    + ` En Kelvin-Voigt ζₙ = ηωₙ/(2E) crece con la frecuencia, así que los modos altos se amortiguan mucho más rápido.`
+    + (M.p.apoyo!=='cc' && M.p.apoyo!=='cf' ? ' Con la carga en L/2, los modos pares no se excitan porque φₙ(L/2) = 0.' : '');
+}
+
+function drawDynamic(){
+  const t=S.t, p=M.p;
+  drawBeam(t);
+  const T=M.ts, cur=[{x:t, color:C.or, w:1.2}];
+  const wm=M.wmax*1e3*1.15;
+  const iw = Math.min(T.t.length-1, Math.round(t/p.Tw*(T.t.length-1)));
+  chart($('cvT'), {xmin:0, xmax:p.Tw, ymin:-wm, ymax:wm, vlines:cur, xlabel:'t [s]', ylabel:'w [mm]',
+    series:[{x:T.t, y:T.fz.map(v=>v*M.wmax*1e3), color:'#5b6b8c', dash:[4,4], w:1.1, label:'Fuerza (normalizada)'},
+            {x:T.t, y:T.w.map(v=>v*1e3), color:C.acc, w:1.8, label:'Respuesta w(t)'}],
+    points:[{x:T.t[iw], y:T.w[iw]*1e3, color:C.or, r:3.5}]});
+  const tm=Math.max(M.trmax, M.env0)*1e3*1.15, env=T.t.map(ti=>M.env0*Math.exp(-M.rate*ti)*1e3);
+  const vl=[...cur]; if (isFinite(M.tExt) && M.tExt<p.Tw) vl.push({x:M.tExt, color:C.gr, dash:[3,3], label:'2 %'});
+  chart($('cvTr'), {xmin:0, xmax:p.Tw, ymin:-tm, ymax:tm, ny:3, vlines:vl, xlabel:'t [s]', ylabel:'transitorio [mm]',
+    series:[{x:T.t, y:T.wtr.map(v=>v*1e3), color:C.pu, w:1.3, label:'w − w_est'},
+            {x:T.t, y:env, color:C.or, dash:[5,3], w:1.3, label:'±e^(−γ₁t)'}, {x:T.t, y:env.map(v=>-v), color:C.or, dash:[5,3], w:1.3}]});
+  drawHys(t); drawKV(t);
+  const trans = isFinite(M.tExt) && t < M.tExt;
+  $('bRegimen').textContent = trans ? 'Régimen transitorio' : 'Régimen estacionario';
+  $('bRegimen').className = 'badge' + (trans ? ' tr' : '');
+}
+
+function drawBeam(t){
+  const {ctx, W, H} = setup($('cvBeam')), p=M.p, L=M.L;
+  const x0=70, x1=W-70, yb=H*0.47, X=x=>x0+x/L*(x1-x0);
+  const q = M.cf.map(c=>qs(c,t)+qh(c,t));
+  const w = M.xg.map((_,i)=>q.reduce((s,qn,j)=>s+qn*M.phiG[j][i],0));
+  const e = M.xg.map((_,i)=>-p.h/2*q.reduce((s,qn,j)=>s+qn*M.d2G[j][i],0));
+  const sc = 0.30*H/M.wmax;                           // px por metro de desplazamiento
+  const exag = sc/((x1-x0)/L);
+  // banda del régimen estacionario
+  ctx.fillStyle='rgba(77,163,255,0.08)'; ctx.beginPath();
+  M.xg.forEach((x,i)=>{ const y=yb-sc*M.WampG[i]; i?ctx.lineTo(X(x),y):ctx.moveTo(X(x),y); });
+  for (let i=M.xg.length-1;i>=0;i--) ctx.lineTo(X(M.xg[i]), yb+sc*M.WampG[i]);
+  ctx.closePath(); ctx.fill();
+  // eje sin deformar
+  ctx.strokeStyle='#33476b'; ctx.setLineDash([5,5]); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(X(0),yb); ctx.lineTo(X(L),yb); ctx.stroke(); ctx.setLineDash([]);
+  // viga coloreada por deformación
+  ctx.lineCap='round'; ctx.lineWidth=8;
+  for (let i=0;i<M.xg.length-1;i++){
+    const s=Math.max(-1, Math.min(1, (e[i]+e[i+1])/2/M.emax));
+    const a=Math.abs(s);   // ε > 0 tracción (azul), ε < 0 compresión (rojo)
+    const col = s>=0 ? `rgb(${Math.round(150-90*a)},${Math.round(200-40*a)},255)`
+                     : `rgb(${Math.round(150+105*a)},${Math.round(200-110*a)},${Math.round(255-140*a)})`;
+    ctx.strokeStyle=col; ctx.beginPath(); ctx.moveTo(X(M.xg[i]), yb-sc*w[i]); ctx.lineTo(X(M.xg[i+1]), yb-sc*w[i+1]); ctx.stroke();
+  }
+  ctx.lineCap='butt';
+  // apoyos
+  const ap=p.apoyo, yl=yb-sc*w[0], yr=yb-sc*w[w.length-1];
+  const tri=(x,y,roll)=>{ ctx.fillStyle='#8a9bbf'; ctx.beginPath(); ctx.moveTo(x,y+5); ctx.lineTo(x-12,y+25); ctx.lineTo(x+12,y+25); ctx.closePath(); ctx.fill();
+    if (roll){ ctx.beginPath(); ctx.arc(x-6,y+30,4,0,7); ctx.arc(x+6,y+30,4,0,7); ctx.fill(); }
+    ctx.strokeStyle='#8a9bbf'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x-18,y+(roll?35:26)); ctx.lineTo(x+18,y+(roll?35:26)); ctx.stroke(); };
+  const wall=(x,dir)=>{ ctx.fillStyle='#1c2a45'; ctx.fillRect(dir<0?x-16:x, yb-45, 16, 90); ctx.strokeStyle='#8a9bbf'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(x,yb-45); ctx.lineTo(x,yb+45); ctx.stroke(); ctx.lineWidth=1;
+    for (let k=-45;k<45;k+=9){ ctx.beginPath(); ctx.moveTo(x, yb+k); ctx.lineTo(x+dir*-12, yb+k+9); ctx.stroke(); } };
+  if (ap==='ss'){ tri(X(0),yl,false); tri(X(L),yr,true); }
+  if (ap==='cc'){ wall(X(0),1); wall(X(L),-1); }
+  if (ap==='cf'){ wall(X(0),1); }
+  ctx.fillStyle=C.muted; ctx.font='11px Segoe UI'; ctx.textAlign='center';
+  ctx.fillText('x = 0', X(0), H-14); ctx.fillText('x = L', X(L), H-14);
+  // fuerza
+  const iF=Math.round(M.pos[0]/L*(M.xg.length-1)), xf=X(M.pos[0]), yf=yb-sc*w[iF], Fv=Math.sin(M.Om*t), len=38*Fv;
+  ctx.strokeStyle=C.or; ctx.fillStyle=C.or; ctx.lineWidth=2.5;
+  const ytail = yf - 12*Math.sign(len||1) - len;
+  ctx.beginPath(); ctx.moveTo(xf, ytail); ctx.lineTo(xf, yf - 10*Math.sign(len||1)); ctx.stroke();
+  if (Math.abs(len)>3){ const d=Math.sign(len); ctx.beginPath(); ctx.moveTo(xf, yf-4*d); ctx.lineTo(xf-6, yf-14*d); ctx.lineTo(xf+6, yf-14*d); ctx.closePath(); ctx.fill(); }
+  ctx.font='bold 12px Segoe UI'; ctx.fillText(`F(t) = ${fmt(p.P0*Fv,2)} N`, xf, Math.min(ytail, yf-20)-8 < 14 ? Math.max(ytail,yf)+30 : Math.min(ytail, yf-20)-8);
+  // punto de observación
+  const iO=Math.round(M.pos[1]/L*(M.xg.length-1)), xo=X(M.pos[1]), yo=yb-sc*w[iO];
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(xo,yo,4.5,0,7); ctx.fill();
+  ctx.textAlign='left'; ctx.fillStyle=C.text; ctx.font='12px Segoe UI';
+  ctx.fillText(`w = ${fmt(w[iO]*1e3,3)} mm`, Math.min(xo+10, W-120), yo+(w[iO]>0?22:-12));
+  // textos
+  ctx.fillStyle=C.muted; ctx.textAlign='left'; ctx.font='11px Segoe UI';
+  ctx.fillText(`t = ${t.toFixed(3)} s   ·   Ωt/2π = ${(M.Om*t/2/Math.PI).toFixed(2)} ciclos`, 12, 18);
+  ctx.textAlign='right'; ctx.fillText(`Desplazamiento exagerado ×${fmt(exag,3)}`, W-12, 18);
+  ctx.fillText(`ε fibra sup. máx (estacionario): ${fmt(M.emax,3)}`, W-12, 34);
+}
+
+function drawHys(t){
+  const h=M.hys, p=M.p, th=M.Om*t, e=h.er*Math.sin(th)+h.ei*Math.cos(th), de=M.Om*(h.er*Math.cos(th)-h.ei*Math.sin(th));
+  const xm=h.e0*1.2, ym=h.smax/1e6*1.2;
+  chart($('cvH'), {xmin:-xm, xmax:xm, ymin:-ym, ymax:ym, nx:5, xlabel:'ε', ylabel:'σ [MPa]',
+    series:[{x:[-h.e0, h.e0], y:[-p.E*h.e0/1e6, p.E*h.e0/1e6], color:C.el, dash:[5,4], w:1.2, label:'Elástico σ = Eε'},
+            {x:h.ex, y:h.sy.map(v=>v/1e6), color:C.acc, w:2, fill:'rgba(77,163,255,0.16)', label:'Kelvin-Voigt'}],
+    points:[{x:e, y:(p.E*e+p.eta*de)/1e6, color:C.or, r:4.5}]});
+  $('capH').innerHTML = `Régimen estacionario a f = ${fmt(M.fext,4)} Hz, en x = ${fmt(M.pos[2],3)} m, z = h/2. Área del lazo (energía disipada por ciclo y volumen):
+    ΔW = πEε₀² tan δ = <b>${fmt(h.dW,4)} J/m³</b>; integración numérica del lazo: ${fmt(h.dWnum,4)} J/m³. tan δ = ${fmt(M.tdF,3)}.`;
+}
+
+function drawKV(t){
+  const {ctx, W, H} = setup($('cvKV')), h=M.hys, p=M.p, th=M.Om*t;
+  const e=h.er*Math.sin(th)+h.ei*Math.cos(th), de=M.Om*(h.er*Math.cos(th)-h.ei*Math.sin(th));
+  const sE=p.E*e, sV=p.eta*de, sT=sE+sV, sm=Math.max(h.smax, p.E*h.e0, 1e-30);
+  const xw=24, base=Math.min(W*0.42, 260), shift=(h.e0>0 ? e/h.e0 : 0)*base*0.16, xp=xw+base+shift;
+  const y1=H*0.30, y2=H*0.66;
+  ctx.fillStyle='#1c2a45'; ctx.fillRect(xw-14, y1-40, 14, (y2-y1)+80); ctx.strokeStyle='#8a9bbf'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(xw, y1-40); ctx.lineTo(xw, y2+40); ctx.stroke();
+  // resorte
+  ctx.strokeStyle=C.acc; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(xw,y1); const s0=xw+14, s1=xp-14, nz=10;
+  ctx.lineTo(s0,y1); for (let i=1;i<=nz;i++) ctx.lineTo(s0+(s1-s0)*i/nz, y1+(i===nz?0:(i%2?-11:11))); ctx.lineTo(xp,y1); ctx.stroke();
+  // amortiguador
+  const cx0=xw+18, cx1=xw+base*0.62;
+  ctx.strokeStyle=C.pu; ctx.beginPath(); ctx.moveTo(xw,y2); ctx.lineTo(cx0,y2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx0,y2-14); ctx.lineTo(cx1,y2-14); ctx.moveTo(cx0,y2+14); ctx.lineTo(cx1,y2+14); ctx.moveTo(cx0,y2-14); ctx.lineTo(cx0,y2+14); ctx.stroke();
+  const px=cx1-26+shift; ctx.fillStyle='rgba(167,139,250,0.18)'; ctx.fillRect(cx0+1,y2-13,px-cx0-1,26);
+  ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(px,y2-11); ctx.lineTo(px,y2+11); ctx.stroke(); ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(px,y2); ctx.lineTo(xp,y2); ctx.stroke();
+  // placa móvil
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(xp,y1-22); ctx.lineTo(xp,y2+22); ctx.stroke();
+  const ar=Math.max(-1,Math.min(1,sT/sm))*36; ctx.strokeStyle=C.or; ctx.fillStyle=C.or; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(xp+4,(y1+y2)/2); ctx.lineTo(xp+4+ar,(y1+y2)/2); ctx.stroke();
+  if (Math.abs(ar)>4){ const d=Math.sign(ar); ctx.beginPath(); ctx.moveTo(xp+4+ar+8*d,(y1+y2)/2); ctx.lineTo(xp+4+ar,(y1+y2)/2-6); ctx.lineTo(xp+4+ar,(y1+y2)/2+6); ctx.fill(); }
+  ctx.font='bold 13px Segoe UI'; ctx.textAlign='center'; ctx.fillStyle=C.acc; ctx.fillText('E', (s0+s1)/2, y1-20);
+  ctx.fillStyle=C.pu; ctx.fillText('η', (cx0+cx1)/2, y2+32); ctx.fillStyle=C.muted; ctx.font='11px Segoe UI';
+  ctx.fillText(`ε = ${fmt(e,3)}`, xw+base*0.5, H-10);
+  // barras de esfuerzo
+  const bx0=Math.min(W*0.55, xw+base+70), bw=W-bx0-14, cx=bx0+bw/2, rows=[['σ_E = Eε',sE,C.acc],['σ_η = η dε/dt',sV,C.pu],['σ total',sT,C.or]];
+  ctx.strokeStyle='#33476b'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(cx, 30); ctx.lineTo(cx, H-30); ctx.stroke();
+  rows.forEach(([lab,v,col],i)=>{ const y=50+i*((H-90)/2.2); const len=Math.max(-1,Math.min(1,v/sm))*bw/2;
+    ctx.fillStyle=col; ctx.globalAlpha=0.85; ctx.fillRect(Math.min(cx,cx+len), y, Math.abs(len), 16); ctx.globalAlpha=1;
+    ctx.fillStyle=C.text; ctx.textAlign='left'; ctx.font='11px Segoe UI'; ctx.fillText(lab, bx0, y-6);
+    ctx.textAlign='right'; ctx.fillText(`${fmt(v/1e6,3)} MPa`, bx0+bw, y-6); });
+}
+
+function writeValidation(){
+  const p=M.p, ok=v=>v<1?'ok':'bad', e1=Math.abs(M.Wst-M.WstExact)/Math.abs(M.WstExact)*100;
+  const cst={ss:'PL³/48EI', cc:'PL³/192EI', cf:'PL³/3EI'}[p.apoyo];
+  const eD=Math.abs(M.hys.dWnum-M.hys.dW)/Math.max(M.hys.dW,1e-300)*100;
+  let html = `<table><tr><th>Comprobación</th><th>Modelo</th><th>Referencia</th><th>Error</th></tr>
+    <tr><td>Flecha estática (${cst})</td><td>${fmt(M.Wst*1e3,5)} mm</td><td>${fmt(M.WstExact*1e3,5)} mm</td><td class="${ok(e1)}">${fmt(e1,2)} %</td></tr>
+    <tr><td>ΔW lazo numérico vs πEε₀² tan δ</td><td>${fmt(M.hys.dWnum,5)}</td><td>${fmt(M.hys.dW,5)}</td><td class="${ok(eD)}">${fmt(eD,2)} %</td></tr>
+    <tr><td>Esbeltez L/h (Euler-Bernoulli si ≳ 10)</td><td>${fmt(p.L/p.h,3)}</td><td>≥ 10</td><td class="${p.L/p.h>=10?'ok':'bad'}">${p.L/p.h>=10?'válida':'revisar'}</td></tr>
+    </table><div class="cap" style="margin:10px 0 4px">Convergencia de la flecha estática con el número de modos (los modos activos están resaltados):</div>
+    <table><tr><th>N</th><th>W estática [mm]</th><th>Error vs exacta</th></tr>`;
+  for (const c of M.conv) html += `<tr style="${c.n<=M.N?'':'opacity:.45'}"><td>${c.n}</td><td>${fmt(c.W*1e3,6)}</td><td class="${ok(c.err)}">${fmt(c.err,3)} %</td></tr>`;
+  $('valid').innerHTML = html + '</table>';
+}
+
+function writeInterp(){
+  const p=M.p, z=M.zeta1, td=M.td1;
+  const mat = td<0.01?'disipación muy baja, comportamiento casi elástico': td<0.05?'disipación baja a moderada, típica de polímeros vítreos como el PMMA'
+            : td<0.3?'disipación alta, polímero marcadamente viscoelástico':'disipación muy alta, comportamiento cercano a un amortiguador';
+  const r=p.ratio, zona = r<0.7?'por debajo de la resonancia: la viga sigue a la fuerza casi en fase y responde de forma cuasiestática'
+          : r<1.3?'cerca de la resonancia: la amplitud la limita solo la viscosidad y el desfase ronda 90°'
+          : 'por encima de la resonancia: la inercia domina, la amplitud cae y la respuesta va casi en contrafase';
+  const diag = p.eta===0 ? 'Sin viscosidad no hay disipación: en resonancia la amplitud crece sin límite y el transitorio nunca se extingue.'
+    : M.overdamped1 ? 'El modo fundamental está sobreamortiguado: la viscosidad elimina la resonancia por completo.'
+    : z<0.01 ? 'Amortiguamiento interno débil: la resonancia es aguda y el transitorio dura muchos ciclos.'
+    : z<0.1 ? 'Amortiguamiento moderado: el polímero reduce el pico de forma apreciable y el transitorio se extingue en decenas de ciclos.'
+    : 'Amortiguamiento fuerte: el pico casi desaparece y el modo se acerca a la respuesta sobreamortiguada.';
+  const nc = M.tExt*M.w1/2/Math.PI;
+  $('interp').innerHTML = `
+   <p>La frecuencia fundamental es <b>f₁ = ${fmt(M.f1,4)} Hz</b> (ω₁ = ${fmt(M.w1,4)} rad/s). En f₁ el factor de pérdida vale
+      <b>tan δ = ${fmt(td,3)}</b>, es decir, ${mat}. La razón de amortiguamiento del primer modo es ζ₁ = ${fmt(z,3)}.</p>
+   <p>La excitación está a ${fmt(M.fext,4)} Hz (${r.toFixed(2)}·f₁), ${zona}. La amplitud estacionaria en el punto de observación es
+      ${fmt(M.Wamp*1e3,4)} mm, ${fmt(M.amp,3)} veces la flecha estática, con un desfase de ${M.lag.toFixed(1)}°.</p>
+   <p>El pico de resonancia viscoelástico mide ${fmt(M.peakVE*1e3,4)} mm` + (p.comparar ? `, frente a ${fmt(M.peakEL*1e3,4)} mm del caso elástico
+      (atenuación ${M.aten.toFixed(2)} %, calculada con ζ = 10⁻⁴ en el caso elástico)` : '') + `. Su frecuencia se corre
+      ${fmt((M.omPeak-M.w1)/M.w1*100,2)} % respecto a ω₁.</p>
+   <p>El transitorio decae como e<sup>−γ₁t</sup> con γ₁ = ${fmt(M.rate,3)} s⁻¹ y cae al 2 % en
+      <b>${isFinite(M.tExt)?fmt(M.tExt,3)+' s':'∞'}</b>` + (isFinite(M.tExt)? ` (unos ${fmt(nc,3)} ciclos del modo 1)`:'') + `.
+      Con la ventana de ${p.Tw} s, ${isFinite(M.tExt)&&M.tExt<p.Tw?'el transitorio se extingue dentro de la simulación':'el transitorio todavía no se extingue al final de la ventana'}.</p>
+   <p>En la fibra superior la deformación alcanza ε₀ = ${fmt(M.hys.e0,3)} y el material disipa <b>${fmt(M.hys.dW,4)} J/m³ por ciclo</b>.</p>
+   <div class="diag">Diagnóstico: ${diag}</div>`;
+}
+
+/* --------- verificación automática (se ejecuta al cargar; su salida queda en #diag) */
+function selfTest(){
+  const base = readParams(), out = {};
+  for (const ap of ['ss','cc','cf']){
+    const m = build({...base, apoyo:ap, N:10});
+    out[ap] = {f1:m.f1, errEstatica:Math.abs(m.Wst-m.WstExact)/Math.abs(m.WstExact)*100,
+               errDW:Math.abs(m.hys.dWnum-m.hys.dW)/m.hys.dW*100,
+               w0:m.ts.w[0], wtr_fin:m.ts.wtr[m.ts.wtr.length-1]};
+  }
+  return out;
+}
+function writeDiag(){
+  $('diag').textContent = JSON.stringify({f1:M.f1, w1:M.w1, tanD1:M.td1, zeta1:M.zeta1, amp:M.amp, lag:M.lag, Wamp_mm:M.Wamp*1e3,
+    peakVE_mm:M.peakVE*1e3, peakEL_mm:M.peakEL*1e3, aten:M.aten, tExt:M.tExt, dW:M.hys.dW, dWnum:M.hys.dWnum, e0:M.hys.e0, test:selfTest()});
+}
+
+/* ---------------------------------------------------------------- eventos y bucle */
+let last=null;
+function loop(ts){
+  if (last===null) last=ts; const dt=Math.min(0.1,(ts-last)/1000); last=ts;
+  if (S.playing){ S.t += dt*parseFloat($('speed').value); if (S.t > M.p.Tw) S.t = 0; drawDynamic(); }
+  requestAnimationFrame(loop);
+}
+function applyMat(k){ const m=MAT[k]; if (!m.E) return; $('E').value=m.E; $('rho').value=m.rho; $('eta').value=m.eta; }
+function setDefaults(){ for (const s of SL) if (s.id) $(s.id).value=s.val; $('apoyo').value='ss'; $('material').value='pmma'; $('comparar').checked=true; S.t=0; }
+
+buildControls(); setDefaults();
+document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('input', ()=>{
+  if (['E','rho','eta'].includes(el.id)) $('material').value='custom';
+  if (el.id==='speed'){ showVals(); return; }   // la velocidad no cambia la física
+  recompute(); }));
+$('apoyo').addEventListener('change', ()=>{ S.t=0; recompute(); });
+$('material').addEventListener('change', e=>{ applyMat(e.target.value); recompute(); });
+$('comparar').addEventListener('change', recompute);
+$('bPlay').onclick = ()=>{ S.playing=!S.playing; $('bPlay').textContent=S.playing?'⏸ Pausar':'▶ Reanudar';
+  $('bEstado').textContent=S.playing?'Simulación en marcha':'Simulación en pausa'; $('bEstado').className='badge'+(S.playing?'':' off'); };
+$('bReset').onclick = ()=>{ S.t=0; drawDynamic(); };
+$('bRes').onclick = ()=>{ $('ratio').value=1; S.t=0; recompute(); };
+$('bDef').onclick = ()=>{ setDefaults(); recompute(); };
+window.addEventListener('keydown', e=>{ if (e.code==='Space' && e.target.tagName!=='SELECT'){ e.preventDefault(); $('bPlay').click(); } });
+window.addEventListener('resize', ()=>{ drawStatic(); drawDynamic(); });
+recompute();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
