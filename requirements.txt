@@ -1,0 +1,5 @@
+numpy>=1.25
+scipy>=1.10
+sympy>=1.12
+plotly>=5.18
+streamlit>=1.46
