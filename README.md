@@ -6,14 +6,14 @@ Proyecto de Dinámica de Medios Deformables, Facultad de Ciencias, UNAM.
 Angélica Joselin Cerqueda Mendoza · Iker Emmanuel Chávez Zúñiga
 
 **Laboratorio virtual (CFRP):** https://ang1e-25.github.io/viga-viscoelastica/
-**Versión anterior (PMMA, propuesta inicial):** https://ang1e-25.github.io/viga-viscoelastica/version_pmma/
+**Versión con PMMA:** https://ang1e-25.github.io/viga-viscoelastica/version_pmma/
 
 ## Contenido
 
 | Archivo | Qué es |
 |---|---|
 | `index.html` | Laboratorio virtual interactivo con CFRP (JavaScript, sin dependencias). Es la página publicada. |
-| `version_pmma/index.html` | Laboratorio con PMMA, la propuesta inicial del proyecto. |
+| `version_pmma/index.html` | Laboratorio con PMMA (polimetilmetacrilato). |
 | `python/solver_modal.py` | Solver modal: frecuencias naturales, coordenadas modales complejas, FRF, respuesta temporal con `solve_ivp` (RK45), envolvente del transitorio y lazo de histéresis. |
 | `python/simbolico.py` | Derivación simbólica con SymPy de los modos φₙ = sin(nπx/L), ωₙ y la ortogonalidad. |
 | `python/interfaz_app.py` | Interfaz de Streamlit con sliders y generador del reporte HTML con Plotly. |
