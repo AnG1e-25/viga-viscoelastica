@@ -19,9 +19,9 @@ class Viga:
     L: float = 1.0          # m
     b: float = 0.05         # m
     h: float = 0.01         # m
-    E: float = 3.0e9        # Pa (PMMA)
-    rho: float = 1180.0     # kg/m^3 (PMMA)
-    eta: float = 2.0e6      # Pa*s
+    E: float = 70.0e9       # Pa, CFRP (módulo longitudinal efectivo). PMMA: 3.0e9
+    rho: float = 1600.0     # kg/m^3, CFRP. PMMA: 1180
+    eta: float = 2.0e6      # Pa*s, viscosidad de Kelvin-Voigt (valor de referencia)
     P0: float = 1.0         # N, carga puntual armónica
     xf: float = 0.5         # fracción de L donde se aplica la carga
 

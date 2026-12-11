@@ -64,9 +64,10 @@ def simular(v: sm.Viga, N: int = 10, f_ext: float | None = None, t_final: float 
 # ======================================================= 9.5 interpretación
 def _clase_material(tan_d: float) -> str:
     if tan_d < 0.01:
-        return "disipación muy baja (comportamiento casi elástico)"
+        return ("disipación muy baja (comportamiento casi elástico, típico de compuestos de fibra de carbono: "
+                "las fibras aportan la rigidez y la disipación proviene sobre todo de la matriz epóxica)")
     if tan_d < 0.05:
-        return "disipación baja a moderada (típica de polímeros vítreos como el PMMA)"
+        return "disipación baja a moderada (típica de polímeros y de compuestos con alto contenido de matriz)"
     if tan_d < 0.3:
         return "disipación alta (polímero fuertemente viscoelástico)"
     return "disipación muy alta (material tipo amortiguador)"
@@ -207,7 +208,7 @@ def reporte_html(r: dict, ruta: Path) -> Path:
     v = r["v"]
     html = f"""<html><head><meta charset="utf-8"><title>Viga viscoelástica</title></head>
 <body style="font-family:sans-serif;max-width:1100px;margin:auto">
-<h1>Viga viscoelástica Euler-Bernoulli / Kelvin-Voigt</h1>
+<h1>Viga viscoelástica de CFRP: Euler-Bernoulli / Kelvin-Voigt</h1>
 <p>L = {v.L} m, b = {v.b} m, h = {v.h} m, E = {v.E:.3g} Pa, ρ = {v.rho} kg/m³, η = {v.eta:.3g} Pa·s,
 P₀ = {v.P0} N, N = {r['N']} modos, f_ext = {r['f_ext']:.3f} Hz</p>
 <h2>9.5 Interpretación física</h2><table border="1" cellpadding="4">{filas}</table>
@@ -223,20 +224,23 @@ def app_streamlit():
     import sympy as sp
     import simbolico
 
-    st.set_page_config(page_title="Viga viscoelástica", layout="wide")
-    st.title("Viga viscoelástica Euler-Bernoulli con Kelvin-Voigt")
+    st.set_page_config(page_title="Viga viscoelástica CFRP", layout="wide")
+    st.title("Viga viscoelástica de CFRP: Euler-Bernoulli con Kelvin-Voigt")
+    st.caption("Polímero reforzado con fibra de carbono, tratado como material homogéneo con su módulo "
+               "longitudinal efectivo. E, ρ y η son valores de referencia, no datos experimentales.")
     s = st.sidebar
     s.header("Parámetros físicos")
     L = s.slider("L [m]", 0.2, 3.0, 1.0, 0.05)
     b = s.slider("b [m]", 0.01, 0.20, 0.05, 0.005)
     h = s.slider("h [m]", 0.002, 0.05, 0.01, 0.001)
-    E = s.slider("E [GPa]", 0.5, 10.0, 3.0, 0.1) * 1e9
-    rho = s.slider("ρ [kg/m³]", 500.0, 3000.0, 1180.0, 10.0)
+    E = s.slider("E longitudinal [GPa]", 0.5, 150.0, 70.0, 0.5) * 1e9
+    rho = s.slider("ρ [kg/m³]", 500.0, 3000.0, 1600.0, 10.0)
     eta = s.slider("η [MPa·s]", 0.0, 20.0, 2.0, 0.1) * 1e6
     P0 = s.slider("P₀ [N]", 0.1, 10.0, 1.0, 0.1)
     v = sm.Viga(L=L, b=b, h=h, E=E, rho=rho, eta=eta, P0=P0)
     f1 = sm.frecuencias_naturales(v, 1)[0] / (2 * np.pi)
-    f_ext = s.slider("f_ext [Hz] (lazo σ-ε)", 0.1, 50.0, float(round(f1, 2)), 0.05)
+    f_max = float(max(50.0, round(3 * f1, 1)))
+    f_ext = s.slider("f_ext [Hz] (lazo σ-ε)", 0.1, f_max, float(min(round(f1, 2), f_max)), 0.05)
     s.header("Numérico")
     N = s.slider("N modos", 1, 30, 10)
     t_final = s.slider("t final [s]", 0.1, 5.0, 0.5, 0.1)

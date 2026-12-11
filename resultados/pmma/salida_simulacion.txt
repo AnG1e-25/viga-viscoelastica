@@ -1,0 +1,15 @@
+﻿f₁ [Hz]                                  7.230
+ω₁ [rad/s]                               45.43
+tan δ en f₁                              0.0303
+ζ₁                                       0.0151
+|W| máx. viscoelástico [mm]              54.24
+|W| máx. elástico [mm]                   8213
+Atenuación del pico [%]                  99.34
+t extinción transitorio (2 %) [s]        5.69
+ε₀ fibra superior                        2.677e-03
+ΔW por ciclo [J/m³]                      2045
+
+La frecuencia fundamental es f₁ = 7.23 Hz (ω₁ = 45.43 rad/s). En f₁ el factor de pérdida de Kelvin-Voigt vale tan δ = ωη/E = 0.0303, lo que corresponde a disipación baja a moderada (típica de polímeros vítreos como el PMMA). El pico de resonancia viscoelástico en x = L/2 es 54.24 mm; el elástico (η = 0, con ζ numérico = 1e-04 para que sea finito) es 8213 mm. La viscosidad atenúa el pico un 99.34 % y desplaza su frecuencia -0.044 % respecto a ω₁. El transitorio del modo 1 decae como e^(-γ₁t) con γ₁ = 0.688 1/s y cae al 2 % en t ≈ 5.69 s. A f_ext = 7.23 Hz (tan δ = 0.0303) la fibra superior disipa ΔW = π E ε₀² tan δ = 2045 J/m³ por ciclo (área numérica del lazo: 2045 J/m³).
+Diagnóstico: Amortiguamiento moderado: el pico baja de forma apreciable y el transitorio se extingue en decenas de ciclos.
+
+Reporte: C:\Users\LENOVO X250\Documents\DMD\viga_viscoelastica\reporte_viga.html
